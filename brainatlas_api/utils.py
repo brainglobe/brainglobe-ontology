@@ -1,6 +1,26 @@
 import json
 import requests
+import os
 from tqdm.auto import tqdm
+
+
+def check_internet_connection(url='http://www.google.com/', timeout=5, raise_error=True):
+    """
+        Check that there is an internet connection
+
+        :param url: url to use for testing (Default value = 'http://www.google.com/')
+        :param timeout:  timeout to wait for [in seconds] (Default value = 5)
+    """
+    
+    try:
+        _ = requests.get(url, timeout=timeout)
+        return True
+    except requests.ConnectionError:
+        if not raise_error:
+            print("No internet connection available.")
+        else:
+            raise ValueError('No internet connection, try again when you are connected to the internet.')
+    return False
 
 
 def retrieve_over_http(url, output_file_path):
@@ -21,3 +41,10 @@ def open_json(path):
     with open(path, "r") as f:
         data = json.load(f)
     return data
+
+
+def get_subdirs(folderpath):
+    """
+		Returns the subfolders in a given folder
+	"""
+    return [f.path for f in os.scandir(folderpath) if f.is_dir()]
