@@ -15,7 +15,7 @@ class Atlas:
         # Cached loading of meshes:
         self.region_meshes_dict = MeshDictionary(self.root_dir / "meshes")
 
-        for attr in ["name", "shape", "resolution"]:
+        for attr in ["name", "shape", "resolution", "symmetric"]:
             self.__setattr__(attr, self.metadata[attr])
 
         self._reference = None
