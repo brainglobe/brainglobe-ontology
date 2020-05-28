@@ -1,15 +1,15 @@
 from pathlib import Path
-from brainatlas_api.utils import open_json
+from brainatlas_api.utils import read_json
 from brainatlas_api.structures.structure_tree import StructureTree
 
 
 class Atlas:
     def __init__(self, path):
         self.root_dir = Path(path)
-        self.metadata = open_json(self.root_dir / "atlas_metadata.json")
+        self.metadata = read_json(self.root_dir / "atlas_metadata.json")
 
         # Class for structures:
-        structures_list = open_json(self.root_dir / "structures.json")
+        structures_list = read_json(self.root_dir / "structures.json")
         self.structures = StructureTree(structures_list)
 
         # Cached loading of meshes:
