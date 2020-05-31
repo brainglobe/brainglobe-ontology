@@ -1,7 +1,7 @@
 from pathlib import Path
 from brainatlas_api.utils import read_json
 from brainatlas_api.structures.structure_tree import StructureTree
-from brainatlas_api.atlas_gen.descriptors import METADATA_FILENAME, STRUCTURES_FILENAME, MESHES_DIRNAME
+from brainatlas_api.descriptors import METADATA_FILENAME, STRUCTURES_FILENAME, MESHES_DIRNAME
 
 
 class Atlas:
