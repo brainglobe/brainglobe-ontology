@@ -1,6 +1,5 @@
 import json
 import requests
-import os
 from tqdm.auto import tqdm
 
 
@@ -49,10 +48,3 @@ def read_json(path):
     with open(path, "r") as f:
         data = json.load(f)
     return data
-
-
-def get_subdirs(folderpath):
-    """
-        Returns the subfolders in a given folder
-    """
-    return [f.path for f in os.scandir(folderpath) if f.is_dir()]
