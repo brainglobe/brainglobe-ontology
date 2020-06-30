@@ -1,12 +1,3 @@
-import pytest
-from brainatlas_api.bg_atlas import ExampleAtlas
-
-
-@pytest.fixture()
-def atlas():
-    return ExampleAtlas()
-
-
 def test_initialization(atlas):
     assert atlas.metadata == {
         "name": "example_mouse",

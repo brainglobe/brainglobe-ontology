@@ -1,6 +1,7 @@
 import json
 import requests
 from tqdm.auto import tqdm
+import configparser
 
 
 def check_internet_connection(
@@ -20,7 +21,7 @@ def check_internet_connection(
         if not raise_error:
             print("No internet connection available.")
         else:
-            raise ValueError(
+            raise ConnectionError(
                 "No internet connection, try again when you are connected to the internet."
             )
     return False
@@ -46,6 +47,14 @@ def retrieve_over_http(url, output_file_path):
         raise requests.exceptions.ConnectionError(
             f"Could not download file from {url}"
         )
+
+
+def conf_from_url(url):
+    text = requests.get(url).text
+    config = configparser.ConfigParser()
+    config.read_string(text)
+
+    return config
 
 
 def read_json(path):
