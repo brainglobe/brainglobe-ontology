@@ -1,3 +1,8 @@
+import pandas as pd
+import contextlib
+from io import StringIO
+
+
 def test_initialization(atlas):
     assert atlas.metadata == {
         "name": "example_mouse",
@@ -28,3 +33,31 @@ def test_structures(atlas):
         "grey",
         "CH",
     ]
+
+
+def test_lookup(atlas):
+    df_lookup = atlas.lookup
+    df = pd.DataFrame(
+        dict(
+            acronym=["root", "grey", "CH"],
+            id=[997, 8, 567],
+            name=["root", "Basic cell groups and regions", "Cerebrum"],
+        )
+    )
+
+    assert all(df_lookup == df)
+
+
+def test_hierarchy(atlas):
+    hier = atlas.hierarchy
+    temp_stdout = StringIO()
+    with contextlib.redirect_stdout(temp_stdout):
+        print(hier)
+    output = temp_stdout.getvalue().strip()
+    assert output == "root\n└── grey\n    └── CH"
+
+    assert {k: v.tag for k, v in hier.nodes.items()} == {
+        997: "root",
+        8: "grey",
+        567: "CH",
+    }
