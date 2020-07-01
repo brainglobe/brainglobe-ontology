@@ -1,7 +1,7 @@
 import json
 import requests
-from tqdm.auto import tqdm
 import configparser
+from tqdm.auto import tqdm
 
 
 def check_internet_connection(
@@ -55,6 +55,13 @@ def conf_from_url(url):
     config.read_string(text)
 
     return config
+
+
+def get_latest_atlases_version():
+    # TODO download version from online
+
+    versions = read_json("docs/atlases/latest_version.json")
+    return versions
 
 
 def read_json(path):
