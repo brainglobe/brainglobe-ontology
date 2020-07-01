@@ -1,9 +1,9 @@
 from pathlib import Path
 import pandas as pd
-from brainatlas_api.utils import read_json
-from brainatlas_api.structure_class import StructuresDict
-from brainatlas_api.structure_tree_util import get_structures_tree
-from brainatlas_api.descriptors import METADATA_FILENAME, STRUCTURES_FILENAME, MESHES_DIRNAME
+from bg_atlasapi.utils import read_json
+from bg_atlasapi.structure_class import StructuresDict
+from bg_atlasapi.structure_tree_util import get_structures_tree
+from bg_atlasapi.descriptors import METADATA_FILENAME, STRUCTURES_FILENAME, MESHES_DIRNAME
 
 
 class Atlas:
