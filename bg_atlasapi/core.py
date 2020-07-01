@@ -30,6 +30,12 @@ class Atlas:
         self._lookup = None
 
     @property
+    def resolution(self):
+        """Make resolution more accessible from class.
+        """
+        return self.metadata["resolution"]
+
+    @property
     def hierarchy(self):
         """
             Returns a Treelib.tree object with structures hierarchy
@@ -39,7 +45,7 @@ class Atlas:
         return self._hierarchy
 
     @property
-    def lookup(self):
+    def lookup_df(self):
         """
             Returns a dataframe with id, acronym and name for each structure
         """

@@ -35,8 +35,8 @@ def test_structures(atlas):
     ]
 
 
-def test_lookup(atlas):
-    df_lookup = atlas.lookup
+def test_lookup_df(atlas):
+    df_lookup = atlas.lookup_df
     df = pd.DataFrame(
         dict(
             acronym=["root", "grey", "CH"],
