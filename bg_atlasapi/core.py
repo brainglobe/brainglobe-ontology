@@ -1,5 +1,6 @@
 from pathlib import Path
 import pandas as pd
+from bg_space import SpaceConvention
 from bg_atlasapi.utils import read_json
 from bg_atlasapi.structure_class import StructuresDict
 from bg_atlasapi.structure_tree_util import get_structures_tree
@@ -23,6 +24,13 @@ class Atlas:
 
         self.structures = StructuresDict(structures_list)
 
+        # Instantiate SpaceConvention object describing the current atlas:
+        self._space = SpaceConvention(
+            origin=self.metadata["orientation"],
+            shape=self.metadata["shape"],
+            resolution=self.metadata["resolution"],
+        )
+
         self._reference = None
         self._annotation = None
         self._hemispheres = None
@@ -37,8 +45,7 @@ class Atlas:
 
     @property
     def hierarchy(self):
-        """
-            Returns a Treelib.tree object with structures hierarchy
+        """Returns a Treelib.tree object with structures hierarchy.
         """
         if self._hierarchy is None:
             self._hierarchy = get_structures_tree(self.structures_list)
@@ -46,8 +53,7 @@ class Atlas:
 
     @property
     def lookup_df(self):
-        """
-            Returns a dataframe with id, acronym and name for each structure
+        """Returns a dataframe with id, acronym and name for each structure.
         """
         if self._lookup is None:
             self._lookup = pd.DataFrame(
