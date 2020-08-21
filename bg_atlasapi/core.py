@@ -25,7 +25,7 @@ class Atlas:
         self.structures = StructuresDict(structures_list)
 
         # Instantiate SpaceConvention object describing the current atlas:
-        self._space = SpaceConvention(
+        self.space = SpaceConvention(
             origin=self.metadata["orientation"],
             shape=self.metadata["shape"],
             resolution=self.metadata["resolution"],
