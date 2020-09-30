@@ -109,9 +109,18 @@ class Atlas:
             return self.structures[structure][key]
 
     def get_structure_ancestors(self, structure):
-        """
-        Returns a list of acronyms for all
-        ancestors of a given structure
+        """Returns a list of acronyms for all ancestors of a given structure
+
+        Parameters
+        ----------
+        structure : str or int
+            Structure id or acronym
+
+        Returns
+        -------
+        list
+            List of descendants acronyms
+
         """
         ancestors_id = self._get_from_structure(
             structure, "structure_id_path"
@@ -120,9 +129,18 @@ class Atlas:
         return self._get_from_structure(ancestors_id, "acronym")
 
     def get_structure_descendants(self, structure):
-        """
-        Returns a list of acronyms for all
-        descendants of a given structure
+        """Returns a list of acronyms for all descendants of a given structure.
+
+        Parameters
+        ----------
+        structure : str or int
+            Structure id or acronym
+
+        Returns
+        -------
+        list
+            List of descendants acronyms
+
         """
         structure = self._get_from_structure(structure, "acronym")
 
