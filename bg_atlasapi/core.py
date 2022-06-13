@@ -1,10 +1,10 @@
+import warnings
 from pathlib import Path
 import pandas as pd
-import warnings
 from bg_space import AnatomicalSpace
-from bg_atlasapi.utils import read_json
+from bg_atlasapi.descriptors import MESHES_DIRNAME, METADATA_FILENAME, STRUCTURES_FILENAME
 from bg_atlasapi.structure_class import StructuresDict
-from bg_atlasapi.descriptors import METADATA_FILENAME, STRUCTURES_FILENAME, MESHES_DIRNAME
+from bg_atlasapi.utils import read_json
 
 
 class Atlas:

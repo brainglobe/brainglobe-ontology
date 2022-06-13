@@ -1,6 +1,6 @@
-import pandas as pd
 import contextlib
 from io import StringIO
+import pandas as pd
 
 
 def test_initialization(atlas):
