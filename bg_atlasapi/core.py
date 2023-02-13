@@ -14,7 +14,8 @@ class Atlas:
 
         # Load structures list:
         structures_list = read_json(self.root_dir / STRUCTURES_FILENAME)
-        self.structures_list = structures_list  # keep to generate tree and dataframe views when necessary
+        # keep to generate tree and dataframe views when necessary
+        self.structures_list = structures_list
 
         # Add entry for file paths:
         for struct in structures_list:
@@ -40,7 +41,8 @@ class Atlas:
             )
         except KeyError:
             warnings.warn(
-                "This atlas seems to be outdated as no additional_references list "
+                "This atlas seems to be outdated as no "
+                "additional_references list "
                 "is found in metadata!"
             )
 

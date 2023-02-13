@@ -109,7 +109,8 @@ def check_internet_connection(
             print("No internet connection available.")
         else:
             raise ConnectionError(
-                "No internet connection, try again when you are connected to the internet."
+                "No internet connection, try again when you are "
+                "connected to the internet."
             )
     return False
 
