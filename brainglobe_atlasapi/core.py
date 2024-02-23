@@ -2,9 +2,9 @@ import warnings
 from pathlib import Path
 import pandas as pd
 from brainglobe_space import AnatomicalSpace
-from bg_atlasapi.descriptors import MESHES_DIRNAME, METADATA_FILENAME, STRUCTURES_FILENAME
-from bg_atlasapi.structure_class import StructuresDict
-from bg_atlasapi.utils import read_json
+from brainglobe_atlasapi.descriptors import MESHES_DIRNAME, METADATA_FILENAME, STRUCTURES_FILENAME
+from brainglobe_atlasapi.structure_class import StructuresDict
+from brainglobe_atlasapi.utils import read_json
 
 
 class Atlas:
