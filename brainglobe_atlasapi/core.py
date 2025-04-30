@@ -2,7 +2,7 @@ import warnings
 from pathlib import Path
 import pandas as pd
 from brainglobe_space import AnatomicalSpace
-from brainglobe_atlasapi.descriptors import MESHES_DIRNAME, METADATA_FILENAME, STRUCTURES_FILENAME
+from brainglobe_atlasapi.descriptors import ATLAS_ORIENTATION, MESHES_DIRNAME, METADATA_FILENAME, STRUCTURES_FILENAME
 from brainglobe_atlasapi.structure_class import StructuresDict
 from brainglobe_atlasapi.utils import read_json
 
@@ -27,7 +27,7 @@ class Atlas:
 
         # Instantiate SpaceConvention object describing the current atlas:
         self.space = AnatomicalSpace(
-            origin=self.orientation,
+            origin=ATLAS_ORIENTATION,
             shape=self.shape,
             resolution=self.resolution,
         )
@@ -58,7 +58,7 @@ class Atlas:
     @property
     def orientation(self):
         """Make orientation more accessible from class."""
-        return self.metadata["orientation"]
+        return ATLAS_ORIENTATION
 
     @property
     def shape(self):
