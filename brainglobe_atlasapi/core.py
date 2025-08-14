@@ -89,8 +89,8 @@ class Atlas:
         return self._lookup
 
     def _get_from_structure(self, structure, key):
-        """Internal interface to the structure dict. It support querying with a
-        single structure id or a list of ids.
+        """Provide internal interface to the structure dict. It supports
+        querying with a single structure id or a list of ids.
 
         Parameters
         ----------
@@ -111,7 +111,7 @@ class Atlas:
             return self.structures[structure][key]
 
     def get_structure_ancestors(self, structure):
-        """Returns a list of acronyms for all ancestors of a given structure
+        """Return a list of acronyms for all ancestors of a given structure.
 
         Parameters
         ----------
@@ -131,7 +131,7 @@ class Atlas:
         return self._get_from_structure(ancestors_id, "acronym")
 
     def get_structure_descendants(self, structure):
-        """Returns a list of acronyms for all descendants of a given structure.
+        """Return a list of acronyms for all descendants of a given structure.
 
         Parameters
         ----------

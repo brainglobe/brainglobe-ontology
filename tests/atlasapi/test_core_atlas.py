@@ -4,6 +4,7 @@ import pandas as pd
 
 
 def test_initialization(atlas):
+    """Test Atlas class initialization."""
     assert atlas.metadata == {
         "name": "example_mouse",
         "citation": (
@@ -32,6 +33,13 @@ def test_initialization(atlas):
 
 
 def test_structures(atlas):
+    """Test the structures dictionary and retrieval methods.
+
+    Parameters
+    ----------
+    atlas : brainglobe_atlasapi.core.Atlas
+        The atlas fixture.
+    """
     assert {s["acronym"]: k for k, s in atlas.structures.items()} == {
         "root": 997,
         "grey": 8,
@@ -45,6 +53,13 @@ def test_structures(atlas):
 
 
 def test_lookup_df(atlas):
+    """Test the lookup DataFrame property.
+
+    Parameters
+    ----------
+    atlas : brainglobe_atlasapi.core.Atlas
+        The atlas fixture.
+    """
     df_lookup = atlas.lookup_df
     df = pd.DataFrame(
         dict(
@@ -58,6 +73,13 @@ def test_lookup_df(atlas):
 
 
 def test_hierarchy(atlas):
+    """Test the hierarchy property and its string representation.
+
+    Parameters
+    ----------
+    atlas : brainglobe_atlasapi.core.Atlas
+        The atlas fixture.
+    """
     hier = atlas.hierarchy
     temp_stdout = StringIO()
     with contextlib.redirect_stdout(temp_stdout):
@@ -73,6 +95,13 @@ def test_hierarchy(atlas):
 
 
 def test_descendants(atlas):
+    """Test retrieving ancestors and descendants of a structure.
+
+    Parameters
+    ----------
+    atlas : brainglobe_atlasapi.core.Atlas
+        The atlas fixture.
+    """
     anc = atlas.get_structure_ancestors("CH")
     assert anc == ["root", "grey"]
 
