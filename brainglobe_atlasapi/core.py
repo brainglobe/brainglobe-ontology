@@ -1,6 +1,7 @@
 import warnings
 from collections import deque
 from pathlib import Path
+from typing import List, Union
 import pandas as pd
 from brainglobe_space import AnatomicalSpace
 from brainglobe_atlasapi.descriptors import ATLAS_ORIENTATION, MESHES_DIRNAME, METADATA_FILENAME, STRUCTURES_FILENAME
@@ -111,7 +112,7 @@ class Atlas:
         else:
             return self.structures[structure][key]
 
-    def get_structure_ancestors(self, structure):
+    def get_structure_ancestors(self, structure: Union[str, int]) -> List[str]:
         """Return a list of acronyms for all ancestors of a given structure.
 
         Parameters
@@ -131,7 +132,9 @@ class Atlas:
 
         return self._get_from_structure(ancestors_id, "acronym")
 
-    def get_structure_descendants(self, structure):
+    def get_structure_descendants(
+        self, structure: Union[str, int]
+    ) -> List[str]:
         """Return a list of acronyms for all descendants of a given structure.
 
         Parameters
