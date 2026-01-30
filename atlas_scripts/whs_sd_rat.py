@@ -1,26 +1,29 @@
 """Package the WHS_SD_Rat rat brain atlas.
 
-Downloads the necessary files, processes them, creates meshes, and
-packages the atlas in the BrainGlobe format.
+Downloads the necessary files from the NITRC repository, processes them,
+creates meshes, and packages the atlas in the BrainGlobe format.
+
+Downloads zip archives from the NITRC repository and extracts zip files
+containing the MBAT_WHS_SD_rat_atlas data. Uses the original Waxholm Space
+(WHS) SD rat atlas files.
 """
 
 __version__ = "2"
 
 import json
-import time
 from pathlib import Path
 
 import numpy as np
 import pooch
 import xmltodict
 from brainglobe_utils.IO.image import load_any
-from rich.progress import track
 
 from brainglobe_atlasapi.atlas_generation.mesh_utils import (
-    Region,
-    create_region_mesh,
+    construct_meshes_from_annotation,
 )
-from brainglobe_atlasapi.atlas_generation.wrapup import wrapup_atlas_from_data
+from brainglobe_atlasapi.atlas_generation.wrapup import (
+    wrapup_atlas_from_data,
+)
 from brainglobe_atlasapi.config import DEFAULT_WORKDIR
 from brainglobe_atlasapi.structure_tree_util import get_structures_tree
 
@@ -28,23 +31,39 @@ ATLAS_NAME = "whs_sd_rat"
 SPECIES = "Rattus norvegicus"
 ATLAS_LINK = "https://www.nitrc.org/projects/whs-sd-atlas"
 CITATION = "Kleven et al 2023, https://doi.org/10.1038/s41592-023-02034-3"
-ORIENTATION = "lpi"
+
 RESOLUTION = (39, 39, 39)
 ROOT_ID = 10000
-REFERENCE_URL = "https://www.nitrc.org/frs/download.php/12263/MBAT_WHS_SD_rat_atlas_v4_pack.zip"
-ANNOTATION_URL = "https://www.nitrc.org/frs/download.php/13400/MBAT_WHS_SD_rat_atlas_v4.01.zip//?i_agree=1&download_now=1"
+ORIENTATION = "lpi"
+
+REFERENCE_FILENAME = "MBAT_WHS_SD_rat_atlas_v4_pack.zip"
+REFERENCE_URL = (
+    "https://www.nitrc.org/frs/download.php/12263/"
+    "MBAT_WHS_SD_rat_atlas_v4_pack.zip"
+)
+ANNOTATION_FILENAME = "MBAT_WHS_SD_rat_atlas_v4.01.zip"
+ANNOTATION_URL = (
+    "https://www.nitrc.org/frs/download.php/13400/"
+    "MBAT_WHS_SD_rat_atlas_v4.01.zip//?i_agree=1&download_now=1"
+)
+
+
 ATLAS_PACKAGER = (
     "Harry Carey, University of Oslo, Norway, harry.carey@medisin.uio.no"
 )
 
 
-def download_atlas_files(download_dir_path, atlas_file_url, ATLAS_NAME):
-    """Download and extract atlas files.
+def download_waxholm_atlas_files(
+    download_dir_path, atlas_file_url, ATLAS_NAME
+):
+    """Download and extract atlas files from a zip archive.
+
+    Downloads zip archives from the Waxholm/NITRC repository and extracts them.
 
     Parameters
     ----------
     download_dir_path : pathlib.Path
-        The directory where the atlas files will be downloaded.
+        The directory where the atlas files will be downloaded and extracted.
     atlas_file_url : str
         The URL of the atlas zip file.
     ATLAS_NAME : str
@@ -53,7 +72,7 @@ def download_atlas_files(download_dir_path, atlas_file_url, ATLAS_NAME):
     Returns
     -------
     pathlib.Path
-        The path to the extracted atlas files.
+        The download directory path where files were extracted.
 
     Raises
     ------
@@ -61,17 +80,17 @@ def download_atlas_files(download_dir_path, atlas_file_url, ATLAS_NAME):
         If there is no internet connection.
     """
     download_name = ATLAS_NAME + "_atlas.zip"
-    destination_path = download_dir_path / download_name
 
     pooch.retrieve(
         url=atlas_file_url,
         known_hash=None,
-        path=destination_path,
+        path=download_dir_path,
+        fname=download_name,
         progressbar=True,
         processor=pooch.Unzip(extract_dir=""),
     )
 
-    return destination_path
+    return download_dir_path
 
 
 def parse_structures_xml(root, path=None, structures=None):
@@ -95,7 +114,7 @@ def parse_structures_xml(root, path=None, structures=None):
     structures = structures or []
     path = path or []
 
-    rgb_triplet = tuple(int(root["@color"][i : i + 2], 16) for i in (1, 3, 5))
+    rgb_triplet = [int(root["@color"][i : i + 2], 16) for i in (1, 3, 5)]
     id = int(root["@id"])
     struct = {
         "name": root["@name"],
@@ -134,7 +153,8 @@ def parse_structures(structures_file: Path):
         A list of dictionaries, where each dictionary represents a structure
         with its name, acronym, ID, path, and RGB triplet.
     """
-    root = xmltodict.parse(structures_file.read_text())["milf"]["structure"]
+    parsed_xml = xmltodict.parse(structures_file.read_text())
+    root = parsed_xml["milf"]["structure"]
     root["@abbreviation"] = "root"
     root["@color"] = "#ffffff"
     root["@id"] = "10000"
@@ -144,121 +164,17 @@ def parse_structures(structures_file: Path):
     return structures
 
 
-def create_structure_hierarchy(structures, df, root_id):
-    """Reconstruct the full structure ID path for each structure.
-
-    Parameters
-    ----------
-    structures : list
-        A list of dictionaries, where each dictionary represents a structure.
-        Each structure dictionary must contain 'id' and 'parent_structure_id'.
-    df : pandas.DataFrame
-        A DataFrame containing structure information, including 'id' and
-        'parent_structure_id', used for looking up parent IDs.
-    root_id : int
-        The ID of the root structure.
-
-    Returns
-    -------
-    list
-        The updated list of structures with corrected 'structure_id_path'
-        entries.
-    """
-    for structure in structures:
-        if structure["id"] != root_id:
-            parent_id = structure["parent_structure_id"]
-            while True:
-                structure["structure_id_path"] = [parent_id] + structure[
-                    "structure_id_path"
-                ]
-                if parent_id != root_id:
-                    parent_id = int(
-                        df[df["id"] == parent_id]["parent_structure_id"]
-                    )
-                else:
-                    break
-        else:
-            structure["name"] = "root"
-            structure["acronym"] = "root"
-
-        del structure["parent_structure_id"]
-
-    return structures
-
-
-def create_meshes(download_dir_path, tree, annotated_volume, labels, root_id):
+def create_meshes(download_dir_path, annotated_volume, structures):
     """Generate meshes for each brain region.
 
     Parameters
     ----------
     download_dir_path : pathlib.Path
         The directory where meshes will be saved.
-    tree : Any
-        The structure tree object.
     annotated_volume : numpy.ndarray
         The 3D numpy array representing the annotated brain volume.
-    labels : set
-        A set of unique labels found in the annotated volume.
-    root_id : int
-        The ID of the root structure.
-
-    Returns
-    -------
-    pathlib.Path
-        The path to the directory containing the generated meshes.
-    """
-    meshes_dir_path = download_dir_path / "meshes"
-    meshes_dir_path.mkdir(exist_ok=True)
-
-    for key, node in tree.nodes.items():
-        if key in labels:
-            is_label = True
-        else:
-            is_label = False
-        node.data = Region(is_label)
-
-    # Mesh creation
-    closing_n_iters = 2
-    decimate_fraction = 0.2
-    smooth = False  # smooth meshes after creation
-    start = time.time()
-
-    for node in track(
-        tree.nodes.values(),
-        total=tree.size(),
-        description="Creating meshes",
-    ):
-        create_region_mesh(
-            (
-                meshes_dir_path,
-                node,
-                tree,
-                labels,
-                annotated_volume,
-                root_id,
-                closing_n_iters,
-                decimate_fraction,
-                smooth,
-            )
-        )
-
-    print(
-        "Finished mesh extraction in: ",
-        round((time.time() - start) / 60, 2),
-        " minutes",
-    )
-    return meshes_dir_path
-
-
-def create_mesh_dict(structures, meshes_dir_path):
-    """Create a dictionary mapping structure IDs to their mesh file paths.
-
-    Parameters
-    ----------
     structures : list
         A list of dictionaries, where each dictionary represents a structure.
-    meshes_dir_path : pathlib.Path
-        The directory where the mesh files are stored.
 
     Returns
     -------
@@ -268,36 +184,30 @@ def create_mesh_dict(structures, meshes_dir_path):
         - list: A filtered list of structures that successfully had a mesh
           created and verified.
     """
-    meshes_dict = dict()
-    structures_with_mesh = []
-    for s in structures:
-        # Check if a mesh was created
-        mesh_path = meshes_dir_path / f'{s["id"]}.obj'
-        if not mesh_path.exists():
-            print(f"No mesh file exists for: {s}, ignoring it")
-            continue
-        else:
-            # Check that the mesh actually exists (i.e. not empty)
-            if mesh_path.stat().st_size < 512:
-                print(f"obj file for {s} is too small, ignoring it.")
-                continue
-
-        structures_with_mesh.append(s)
-        meshes_dict[s["id"]] = mesh_path
-
-    print(
-        f"In the end, {len(structures_with_mesh)} "
-        "structures with mesh are kept"
+    meshes_dict = construct_meshes_from_annotation(
+        save_path=download_dir_path,
+        volume=annotated_volume,
+        structures_list=structures,
+        closing_n_iters=2,
+        decimate_fraction=0.2,
+        smooth=False,
     )
+
+    # Filter structures to only those with meshes
+    structures_with_mesh = [s for s in structures if s["id"] in meshes_dict]
+
     return meshes_dict, structures_with_mesh
 
 
 def create_atlas(working_dir):
     """Package the WHS_SD_Rat atlas.
 
-    Downloads the necessary raw data, processes the annotation and reference
-    volumes, creates meshes for each brain region, and wraps up the data
-    into the BrainGlobe atlas format.
+    Downloads the necessary raw data from the NITRC repository, processes the
+    annotation and reference volumes, creates meshes for each brain region, and
+    wraps up the data into the BrainGlobe atlas format.
+
+    Downloads and extracts zip archives from the Waxholm/NITRC repository
+    containing the MBAT_WHS_SD_rat_atlas data.
 
     Parameters
     ----------
@@ -316,12 +226,14 @@ def create_atlas(working_dir):
         if `REFERENCE_URL` is missing.
     """
     assert len(ORIENTATION) == 3, (
-        "Orientation is not 3 characters, Got" + ORIENTATION
+        "Orientation is not 3 characters, Got " + ORIENTATION
     )
-    assert len(RESOLUTION) == 3, "Resolution is not correct, Got " + RESOLUTION
+    assert len(RESOLUTION) == 3, "Resolution is not correct, Got " + str(
+        RESOLUTION
+    )
     assert (
         REFERENCE_URL
-    ), "No download link provided for atlas in ATLAS_FILE_URL"
+    ), "No download link provided for atlas in REFERENCE_URL"
 
     # Generated atlas path:
     working_dir.mkdir(exist_ok=True, parents=True)
@@ -329,18 +241,15 @@ def create_atlas(working_dir):
     download_dir_path = working_dir / "downloads"
     download_dir_path.mkdir(exist_ok=True)
 
-    # Download atlas files from link provided
+    # Download and extract zip archives from Waxholm/NITRC
+    download_waxholm_atlas_files(download_dir_path, REFERENCE_URL, ATLAS_NAME)
+    atlas_files_dir = download_dir_path / "MBAT_WHS_SD_rat_atlas_v4_pack/Data"
 
-    atlas_files_dir = download_atlas_files(
-        download_dir_path, REFERENCE_URL, ATLAS_NAME
-    )
-    atlas_files_dir = atlas_files_dir / "MBAT_WHS_SD_rat_atlas_v4_pack/Data"
-
-    annotation_files_dir = download_atlas_files(
+    download_waxholm_atlas_files(
         download_dir_path, ANNOTATION_URL, ATLAS_NAME + "_annotation"
     )
     annotation_files_dir = (
-        annotation_files_dir / "MBAT_WHS_SD_rat_atlas_v4.01/Data"
+        download_dir_path / "MBAT_WHS_SD_rat_atlas_v4.01/Data"
     )
 
     # Parse structure metadata
@@ -349,14 +258,14 @@ def create_atlas(working_dir):
     )
 
     # Load files
-    annotation_stack = load_any(
-        annotation_files_dir / "WHS_SD_rat_atlas_v4.01.nii.gz", as_numpy=True
-    ).astype(np.int64)
-    reference_stack = load_any(
-        atlas_files_dir / "WHS_SD_rat_T2star_v1.01.nii.gz", as_numpy=True
+    annotation_file = annotation_files_dir / "WHS_SD_rat_atlas_v4.01.nii.gz"
+    annotation_stack = load_any(annotation_file, as_numpy=True).astype(
+        np.int64
     )
+    reference_file = atlas_files_dir / "WHS_SD_rat_T2star_v1.01.nii.gz"
+    reference_stack = load_any(reference_file, as_numpy=True)
 
-    # Remove structure with missing annotations
+    # Remove structures with missing annotations
     tree = get_structures_tree(structures)
     labels = set(np.unique(annotation_stack).astype(np.int32))
     existing_structures = []
@@ -373,7 +282,6 @@ def create_atlas(working_dir):
                 "removing from list of structures..."
             )
     structures = existing_structures
-    tree = get_structures_tree(structures)
 
     # Clean junk from reference file
     reference_stack *= annotation_stack > 0
@@ -388,12 +296,8 @@ def create_atlas(working_dir):
 
     # Create meshes:
     print(f"Saving atlas data at {download_dir_path}")
-    meshes_dir_path = create_meshes(
-        download_dir_path, tree, annotation_stack, labels, ROOT_ID
-    )
-
-    meshes_dict, structures_with_mesh = create_mesh_dict(
-        structures, meshes_dir_path
+    meshes_dict, structures_with_mesh = create_meshes(
+        download_dir_path, annotation_stack, structures
     )
 
     # Wrap up, compress, and remove file:
