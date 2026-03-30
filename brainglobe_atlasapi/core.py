@@ -2,28 +2,60 @@ import warnings
 from collections import deque
 from pathlib import Path
 from typing import List, Union
+import ngff_zarr as nz
 import pandas as pd
+import s3fs
 from brainglobe_space import AnatomicalSpace
-from brainglobe_atlasapi.descriptors import ATLAS_ORIENTATION, MESHES_DIRNAME, METADATA_FILENAME, STRUCTURES_FILENAME
+from brainglobe_atlasapi.descriptors import ATLAS_ORIENTATION, V2_ANNOTATION_NAME, V2_MESHES_DIRECTORY, V2_TEMPLATE_NAME, V2_TERMINOLOGY_NAME
 from brainglobe_atlasapi.structure_class import StructuresDict
-from brainglobe_atlasapi.utils import read_json
+from brainglobe_atlasapi.utils import load_structures_from_csv, read_json
 
 
 class Atlas:
     def __init__(self, path):
-        self.root_dir = Path(path)
-        self.metadata = read_json(self.root_dir / METADATA_FILENAME)
+        self._template_pyramid_level = 0
+        self._annotation_pyramid_level = 0
+        self.fs = s3fs.S3FileSystem(anon=True)
 
-        # Load structures list:
-        structures_list = read_json(self.root_dir / STRUCTURES_FILENAME)
+        atlas_path = Path(path)
+        self.root_dir = atlas_path.parents[3]
+        self.metadata = read_json(atlas_path)
+        structures_path = (
+            self.root_dir
+            / self.metadata["terminology"]["location"][1:]
+            / V2_TERMINOLOGY_NAME
+        )
+        structures_list = load_structures_from_csv(structures_path)
+        meshes_path = (
+            self.root_dir
+            / self.metadata["annotation_set"]["location"][1:]
+            / V2_MESHES_DIRECTORY
+        )
+
+        template_location = self.metadata["annotation_set"]["template"][
+            "location"
+        ][1:]
+        template_path = self.root_dir / template_location / V2_TEMPLATE_NAME
+
+        multiscale = nz.from_ngff_zarr(template_path)
+        self._template_pyramid_level = _determine_pyramid_level(
+            multiscale, self.resolution
+        )
+        annotation_location = self.metadata["annotation_set"]["location"][1:]
+        annotation_path = (
+            self.root_dir / annotation_location / V2_ANNOTATION_NAME
+        )
+        multiscale = nz.from_ngff_zarr(annotation_path)
+        self._annotation_pyramid_level = _determine_pyramid_level(
+            multiscale, self.resolution
+        )
+
         # keep to generate tree and dataframe views when necessary
         self.structures_list = structures_list
 
         # Add entry for file paths:
         for struct in structures_list:
-            struct["mesh_filename"] = (
-                self.root_dir / MESHES_DIRNAME / "{}.obj".format(struct["id"])
-            )
+            struct["mesh_filename"] = meshes_path / str(struct["id"])
 
         self.structures = StructuresDict(structures_list)
 
@@ -37,9 +69,13 @@ class Atlas:
         self._reference = None
 
         try:
+            additional_references = self.metadata.get(
+                "additional_references", []
+            )
             self.additional_references = AdditionalRefDict(
-                references_list=self.metadata["additional_references"],
+                references_list=additional_references,
                 data_path=self.root_dir,
+                resolution=self.resolution,
             )
         except KeyError:
             warnings.warn(
@@ -49,6 +85,7 @@ class Atlas:
             )
 
         self._annotation = None
+        self._template = None
         self._hemispheres = None
         self._lookup = None
 
