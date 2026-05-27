@@ -6,7 +6,7 @@ import ngff_zarr as nz
 import pandas as pd
 import s3fs
 from brainglobe_space import AnatomicalSpace
-from brainglobe_atlasapi.descriptors import ATLAS_ORIENTATION, V2_ANNOTATION_NAME, V2_MESHES_DIRECTORY, V2_TEMPLATE_NAME, V2_TERMINOLOGY_NAME
+from brainglobe_atlasapi.descriptors import ATLAS_ORIENTATION, V3_ANNOTATION_NAME, V3_MESHES_DIRECTORY, V3_TEMPLATE_NAME, V3_TERMINOLOGY_NAME
 from brainglobe_atlasapi.structure_class import StructuresDict
 from brainglobe_atlasapi.utils import load_structures_from_csv, read_json
 
@@ -23,19 +23,19 @@ class Atlas:
         structures_path = (
             self.root_dir
             / self.metadata["terminology"]["location"][1:]
-            / V2_TERMINOLOGY_NAME
+            / V3_TERMINOLOGY_NAME
         )
         structures_list = load_structures_from_csv(structures_path)
         meshes_path = (
             self.root_dir
             / self.metadata["annotation_set"]["location"][1:]
-            / V2_MESHES_DIRECTORY
+            / V3_MESHES_DIRECTORY
         )
 
         template_location = self.metadata["annotation_set"]["template"][
             "location"
         ][1:]
-        template_path = self.root_dir / template_location / V2_TEMPLATE_NAME
+        template_path = self.root_dir / template_location / V3_TEMPLATE_NAME
 
         multiscale = nz.from_ngff_zarr(template_path)
         self._template_pyramid_level = _determine_pyramid_level(
@@ -43,7 +43,7 @@ class Atlas:
         )
         annotation_location = self.metadata["annotation_set"]["location"][1:]
         annotation_path = (
-            self.root_dir / annotation_location / V2_ANNOTATION_NAME
+            self.root_dir / annotation_location / V3_ANNOTATION_NAME
         )
         multiscale = nz.from_ngff_zarr(annotation_path)
         self._annotation_pyramid_level = _determine_pyramid_level(
