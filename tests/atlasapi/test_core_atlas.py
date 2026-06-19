@@ -37,6 +37,11 @@ def test_structures(atlas):
         "root": 997,
         "grey": 8,
         "CH": 567,
+        "CTX": 688,
+        "CTXpl": 695,
+        "Isocortex": 315,
+        "FRP": 184,
+        "FRP1": 68,
     }
     assert atlas._get_from_structure([997, 8, 567], "acronym") == [
         "root",
@@ -56,9 +61,27 @@ def test_lookup_df(atlas):
     df_lookup = atlas.lookup_df
     df = pd.DataFrame(
         dict(
-            acronym=["root", "grey", "CH"],
-            id=[997, 8, 567],
-            name=["root", "Basic cell groups and regions", "Cerebrum"],
+            acronym=[
+                "root",
+                "grey",
+                "CH",
+                "CTX",
+                "CTXpl",
+                "Isocortex",
+                "FRP",
+                "FRP1",
+            ],
+            id=[997, 8, 567, 688, 695, 315, 184, 68],
+            name=[
+                "root",
+                "Basic cell groups and regions",
+                "Cerebrum",
+                "Cerebral cortex",
+                "Cortical plate",
+                "Isocortex",
+                "Frontal pole, cerebral cortex",
+                "Frontal pole, layer 1",
+            ],
         )
     )
 
@@ -78,12 +101,22 @@ def test_hierarchy(atlas):
     with contextlib.redirect_stdout(temp_stdout):
         print(hier)
     output = temp_stdout.getvalue().strip()
-    assert output == "root (997)\n└── grey (8)\n    └── CH (567)"
+    assert output == (
+        "root (997)\n└── grey (8)\n    └── CH (567)\n        "
+        "└── CTX (688)\n            └── CTXpl (695)\n                "
+        "└── Isocortex (315)\n                    └── FRP (184)\n"
+        "                        └── FRP1 (68)"
+    )
 
     assert {k: v.tag for k, v in hier.nodes.items()} == {
         997: "root (997)",
         8: "grey (8)",
         567: "CH (567)",
+        688: "CTX (688)",
+        695: "CTXpl (695)",
+        315: "Isocortex (315)",
+        184: "FRP (184)",
+        68: "FRP1 (68)",
     }
 
 
@@ -99,7 +132,7 @@ def test_descendants(atlas):
     assert anc == ["root", "grey"]
 
     desc = atlas.get_structure_descendants("root")
-    assert desc == ["grey", "CH"]
+    assert desc == ["grey", "CH", "CTX", "CTXpl", "Isocortex", "FRP", "FRP1"]
 
 
 def test_get_structures_at_hierarchy_level_as_acronym(atlas):
@@ -143,7 +176,16 @@ def test_get_structures_at_hierarchy_level_none(atlas):
     result = atlas.get_structures_at_hierarchy_level(
         "root", None, as_acronym=True
     )
-    assert result == ["root", "grey", "CH"]
+    assert result == [
+        "root",
+        "grey",
+        "CH",
+        "CTX",
+        "CTXpl",
+        "Isocortex",
+        "FRP",
+        "FRP1",
+    ]
 
 
 def test_get_structures_at_hierarchy_level_invalid_structure(atlas):

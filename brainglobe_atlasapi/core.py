@@ -5,8 +5,9 @@ from typing import List, Union
 import ngff_zarr as nz
 import pandas as pd
 import s3fs
+import zarr
 from brainglobe_space import AnatomicalSpace
-from brainglobe_atlasapi.descriptors import ATLAS_ORIENTATION, V3_ANNOTATION_NAME, V3_MESHES_DIRECTORY, V3_TEMPLATE_NAME, V3_TERMINOLOGY_NAME
+from brainglobe_atlasapi.descriptors import ATLAS_ORIENTATION, V3_ANNOTATION_MAP_NAME, V3_ANNOTATION_NAME, V3_MESHES_DIRECTORY, V3_TEMPLATE_NAME, V3_TERMINOLOGY_NAME
 from brainglobe_atlasapi.structure_class import StructuresDict
 from brainglobe_atlasapi.utils import load_structures_from_csv, read_json
 
@@ -50,6 +51,22 @@ class Atlas:
             multiscale, self.resolution
         )
 
+        self._annotation_mapping = None
+        self._annotation_masks_pyramid_level = None
+        masks_path = self._annotation_masks_path
+        if masks_path.exists():
+            masks_multiscale = nz.from_ngff_zarr(masks_path)
+            self._annotation_masks_pyramid_level = _determine_pyramid_level(
+                masks_multiscale, self.resolution
+            )
+            root = zarr.open_group(str(masks_path), mode="r")
+            raw_mapping = root[V3_ANNOTATION_MAP_NAME][:]
+
+            self._annotation_mapping = {
+                int(annotation_id): array_ind
+                for array_ind, annotation_id in enumerate(raw_mapping)
+            }
+
         # keep to generate tree and dataframe views when necessary
         self.structures_list = structures_list
 
@@ -65,8 +82,6 @@ class Atlas:
             shape=self.shape,
             resolution=self.resolution,
         )
-
-        self._reference = None
 
         try:
             additional_references = self.metadata.get(
