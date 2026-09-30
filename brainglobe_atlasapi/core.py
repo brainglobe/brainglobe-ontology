@@ -1,8 +1,12 @@
+from __future__ import annotations
 import warnings
 from collections import deque
 from pathlib import Path
-from typing import List, Union
+from typing import List, Literal, TypeVar, Union, overload
+import dask.array as da
 import ngff_zarr as nz
+import numpy as np
+import numpy.typing as npt
 import pandas as pd
 import s3fs
 import zarr
@@ -12,8 +16,35 @@ from brainglobe_atlasapi.structure_class import StructuresDict
 from brainglobe_atlasapi.utils import load_structures_from_csv, read_json
 
 
+AtlasArray = TypeVar(
+    "AtlasArray", bound=Union[npt.NDArray[np.integer], da.Array]
+)
+
+
 class Atlas:
-    def __init__(self, path):
+    @overload
+    def __init__(
+        self: Atlas[npt.NDArray[np.integer]],
+        path: Union[str, Path],
+        dask: Literal[False] = False,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Atlas[da.Array],
+        path: Union[str, Path],
+        dask: Literal[True] = True,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self: Atlas[AtlasArray],
+        path: Union[str, Path],
+        dask: bool = False,
+    ) -> None: ...
+
+    def __init__(self, path: Union[str, Path], dask: bool = False):
+        self.dask = dask
         self._template_pyramid_level = 0
         self._annotation_pyramid_level = 0
         self.fs = s3fs.S3FileSystem(anon=True)
