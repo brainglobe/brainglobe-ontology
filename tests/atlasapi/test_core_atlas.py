@@ -1,7 +1,9 @@
 import contextlib
+import warnings
 from io import StringIO
 import pandas as pd
 import pytest
+from brainglobe_atlasapi import core
 
 
 def test_initialization(atlas):
@@ -217,3 +219,48 @@ def test_get_structures_at_hierarchy_level_leaf_node(atlas):
     # CH is the deepest node in the test atlas
     result = atlas.get_structures_at_hierarchy_level("CH", 0)
     assert result == [997]  # root ID
+
+
+def test_orientation_read_from_metadata(atlas, monkeypatch):
+    """Orientation comes from metadata, not a hardcoded constant.
+
+    Parameters
+    ----------
+    atlas : BrainGlobeAtlas
+        Default test atlas fixture.
+    monkeypatch : pytest.MonkeyPatch
+        Fixture used to set a non-default orientation.
+    """
+    assert atlas.orientation == "asr"
+    monkeypatch.setitem(atlas.metadata, "orientation", "asl")
+    assert atlas.orientation == "asl"
+
+
+def test_non_asr_orientation_warns(atlas_assets_atlas):
+    """Loading an atlas not stored in 'asr' warns, naming its orientation.
+
+    Parameters
+    ----------
+    atlas_assets_atlas : BrainGlobeAtlas
+        Allen atlas-assets atlas, stored as 'asl'.
+    """
+    manifest = (
+        atlas_assets_atlas.brainglobe_dir / atlas_assets_atlas.local_full_name
+    )
+    with pytest.warns(UserWarning, match="stored in 'asl' orientation"):
+        core.Atlas(manifest, resolution=100)
+
+
+def test_asr_orientation_does_not_warn(atlas):
+    """Loading an atlas stored in 'asr' raises no orientation warning.
+
+    Parameters
+    ----------
+    atlas : BrainGlobeAtlas
+        Default test atlas fixture.
+    """
+    manifest = atlas.brainglobe_dir / atlas.local_full_name
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        core.Atlas(manifest)
+    assert not [w for w in caught if "orientation" in str(w.message)]

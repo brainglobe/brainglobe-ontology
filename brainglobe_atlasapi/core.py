@@ -2,7 +2,7 @@ from __future__ import annotations
 import warnings
 from collections import deque
 from pathlib import Path
-from typing import List, Literal, TypeVar, Union, overload
+from typing import List, Literal, Optional, TypeVar, Union, overload
 import dask.array as da
 import ngff_zarr as nz
 import numpy as np
@@ -11,7 +11,9 @@ import pandas as pd
 import s3fs
 import zarr
 from brainglobe_space import AnatomicalSpace
-from brainglobe_atlasapi.descriptors import ATLAS_ORIENTATION, V3_ANNOTATION_MAP_NAME, V3_ANNOTATION_NAME, V3_MESHES_DIRECTORY, V3_TEMPLATE_NAME, V3_TERMINOLOGY_NAME
+from brainglobe_atlasapi import descriptors
+from brainglobe_atlasapi.descriptors import V3_ANNOTATION_MAP_NAME, V3_ANNOTATION_NAME, V3_MESHES_DIRECTORY, V3_TEMPLATE_NAME, V3_TERMINOLOGY_NAME
+from brainglobe_atlasapi.manifest import normalize_manifest
 from brainglobe_atlasapi.structure_class import StructuresDict
 from brainglobe_atlasapi.utils import load_structures_from_csv, read_json
 
@@ -27,6 +29,8 @@ class Atlas:
         self: Atlas[npt.NDArray[np.integer]],
         path: Union[str, Path],
         dask: Literal[False] = False,
+        resolution: Optional[float] = None,
+        remote: str = descriptors.DEFAULT_REMOTE,
     ) -> None: ...
 
     @overload
@@ -34,6 +38,8 @@ class Atlas:
         self: Atlas[da.Array],
         path: Union[str, Path],
         dask: Literal[True] = True,
+        resolution: Optional[float] = None,
+        remote: str = descriptors.DEFAULT_REMOTE,
     ) -> None: ...
 
     @overload
@@ -41,17 +47,36 @@ class Atlas:
         self: Atlas[AtlasArray],
         path: Union[str, Path],
         dask: bool = False,
+        resolution: Optional[float] = None,
+        remote: str = descriptors.DEFAULT_REMOTE,
     ) -> None: ...
 
-    def __init__(self, path: Union[str, Path], dask: bool = False):
+    def __init__(
+        self,
+        path: Union[str, Path],
+        dask: bool = False,
+        resolution: Optional[float] = None,
+        remote: str = descriptors.DEFAULT_REMOTE,
+    ):
         self.dask = dask
         self._template_pyramid_level = 0
         self._annotation_pyramid_level = 0
         self.fs = s3fs.S3FileSystem(anon=True)
+        self._remote = remote
 
         atlas_path = Path(path)
         self.root_dir = atlas_path.parents[3]
-        self.metadata = read_json(atlas_path)
+        self.metadata = normalize_manifest(
+            read_json(atlas_path), resolution, self.root_dir
+        )
+        if self.orientation != descriptors.ATLAS_ORIENTATION:
+            warnings.warn(
+                f"{self.metadata['name']} is stored in '{self.orientation}' "
+                "orientation, not BrainGlobe's standard "
+                f"'{descriptors.ATLAS_ORIENTATION}'. It is returned as "
+                "stored; use brainglobe_space.AnatomicalSpace to map between "
+                "orientations."
+            )
         structures_path = (
             self.root_dir
             / self.metadata["terminology"]["location"][1:]
@@ -105,11 +130,15 @@ class Atlas:
         for struct in structures_list:
             struct["mesh_filename"] = meshes_path / f'{struct["id"]}'
 
-        self.structures = StructuresDict(structures_list)
+        self.structures = StructuresDict(
+            structures_list,
+            remote=self._remote,
+            dequantize_meshes=self.metadata.get("format") == "atlas-assets",
+        )
 
         # Instantiate SpaceConvention object describing the current atlas:
         self.space = AnatomicalSpace(
-            origin=ATLAS_ORIENTATION,
+            origin=self.orientation,
             shape=self.shape,
             resolution=self.resolution,
         )
@@ -122,6 +151,7 @@ class Atlas:
                 references_list=additional_references,
                 data_path=self.root_dir,
                 resolution=self.resolution,
+                remote=self._remote,
             )
         except KeyError:
             warnings.warn(
@@ -142,8 +172,8 @@ class Atlas:
 
     @property
     def orientation(self):
-        """Make orientation more accessible from class."""
-        return ATLAS_ORIENTATION
+        """Origin of the atlas axes, in brainglobe-space letters."""
+        return self.metadata["orientation"]
 
     @property
     def shape(self):
