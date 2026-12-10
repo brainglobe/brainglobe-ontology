@@ -1,0 +1,92 @@
+[project]
+name = "brainglobe-ontology"
+description = "A lightweight python module to read brain atlas terminologies and query their structures."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Luigi Petrucco, Federico Claudi, Adam Tyson", email = "code@adamltyson.com" },
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+requires-python = ">=3.12"
+# Standard library only, on purpose: see PROPOSAL.md
+dependencies = []
+dynamic = ["version"]
+
+[project.urls]
+"Homepage" = "https://brainglobe.info/documentation/brainglobe-ontology/index.html"
+"Source Code" = "https://github.com/brainglobe/brainglobe-ontology"
+"Bug Tracker" = "https://github.com/brainglobe/brainglobe-ontology/issues"
+"Documentation" = "https://brainglobe.info/documentation/brainglobe-ontology/index.html"
+
+[project.optional-dependencies]
+dev = [
+    "black",
+    "brainglobe-ontology[pandas]",
+    "check-manifest",
+    "coverage",
+    "mypy",
+    "pre-commit",
+    "pytest-cov",
+    "pytest-mock",
+    "pytest",
+    "ruff",
+    "setuptools_scm",
+]
+pandas = ["pandas"]
+
+[build-system]
+requires = ["setuptools>=64", "wheel", "setuptools_scm[toml]>=6.2"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["brainglobe_ontology*"]
+exclude = ["tests*"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=brainglobe_ontology --cov-report=xml --color=yes -vv"
+filterwarnings = [
+    "error",
+    "ignore::UserWarning",
+]
+markers = ["slow: marks tests as slow (deselect with '-m \"not slow\"')"]
+
+[tool.setuptools_scm]
+
+[tool.ruff]
+line-length = 79
+exclude = ["__init__.py", "build", ".eggs"]
+fix = true
+
+# Delete together with PROPOSAL.md
+[tool.ruff.format]
+exclude = ["PROPOSAL.md"]
+
+[tool.ruff.lint]
+select = ["I", "E", "F", "D"]
+ignore = ["D205"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.codespell]
+skip = '.git'
+check-hidden = true
+# Brain region acronyms, author names, URL fragments and short variable names
+ignore-words-list = "alls,anc,ect,fo,lod,ment,nd,onl,ot,portugues,struc,te"
+
+[[tool.mypy.overrides]]
+module = ["pandas.*"]
+ignore_missing_imports = true

@@ -1,0 +1,11 @@
+include CITATION.cff
+include LICENSE
+include README.md
+
+exclude .codecov.yml
+exclude .pre-commit-config.yaml
+exclude PROPOSAL.md
+
+graft brainglobe_ontology *.py
+
+prune tests
