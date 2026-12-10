@@ -7,3 +7,7 @@ try:
 except PackageNotFoundError:
     # package is not installed
     pass
+
+
+from brainglobe_ontology.ontology import Ontology
+from brainglobe_ontology.structure import Structure

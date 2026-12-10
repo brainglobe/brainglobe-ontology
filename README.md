@@ -16,6 +16,22 @@
 
 `brainglobe-ontology` reads a brain atlas terminology (`terminology.csv`) and answers questions about its structures, using only the Python standard library.
 
+> [!WARNING]
+> This is an API skeleton for review. Most of `Ontology` raises `NotImplementedError`.
+
+## Usage
+
+```python
+from brainglobe_ontology import Ontology
+
+onto = Ontology.from_csv("terminology.csv")
+
+onto["CTX"]  # by acronym
+onto[688]  # by id, the value used in annotation volumes
+onto.ancestors("CTX")
+onto.descendants("CTX")
+```
+
 ## Seeking help or contributing
 We are always happy to help users of our tools, and welcome any contributions. If you would like to get in contact with us for any reason, please see the [contact page of our website](https://brainglobe.info/contact.html). To contribute to `brainglobe-ontology`, please see the [BrainGlobe developer's guide](https://brainglobe.info/community/developers).
 
