@@ -21,7 +21,9 @@ We are always happy to help users of our tools, and welcome any contributions. I
 
 ## Citation
 
-If you find the BrainGlobe Atlas API useful, please cite the paper in your work:
+`brainglobe-ontology` was developed from code in [`brainglobe-atlasapi`](https://github.com/brainglobe/brainglobe-atlasapi), and currently shares its citation.
+
+If you find `brainglobe-ontology` useful, please cite the BrainGlobe Atlas API paper in your work:
 
 >Claudi, F., Petrucco, L., Tyson, A. L., Branco, T., Margrie, T. W. and Portugues, R. (2020). BrainGlobe Atlas API: a common interface for neuroanatomical atlases. Journal of Open Source Software, 5(54), 2668, https://doi.org/10.21105/joss.02668
 
