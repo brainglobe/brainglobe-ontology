@@ -42,7 +42,6 @@ dev = [
     "ruff",
     "setuptools_scm",
 ]
-pandas = ["pandas"]
 
 [build-system]
 requires = ["setuptools>=64", "wheel", "setuptools_scm[toml]>=6.2"]
